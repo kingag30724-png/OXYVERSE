@@ -1,0 +1,44 @@
+feature,area,priority,original,clone,notes
+Public academy landing page with hero & live test preview,public,must,yes,yes,S01 HomePage.tsx
+Student Vault features overview & 3-step onboarding,public,must,yes,yes,S02 FeaturesPage.tsx
+Free instant self-signup generating Student ID & PIN,onboarding,must,yes,yes,S03 FreeSignupPage.tsx localStorage account creation
+Active batches catalog with 5 category filter chips,public,must,yes,yes,S04 ProgramsPage.tsx
+Formula sheets PDF vault with preview & printable download,resources,must,yes,yes,S05 FormulaSheetsPage.tsx + PrintableSheetModal
+Anonymous bilingual doubt & suggestion box (1500-char + honeypot),support,must,yes,yes,S06 DoubtsPage.tsx
+Mentorship batch application with ?target= prefill,onboarding,must,yes,yes,S07 ApplyPage.tsx
+Community channels & accordion FAQ page,public,should,yes,yes,S08 ChannelsPage.tsx
+Privacy & session integrity policy page,public,should,yes,yes,S09 PrivacyPage.tsx
+Student ID + PIN login with show/hide & hash redirect,onboarding,must,yes,yes,S10 LoginPage.tsx + Demo Scholar OXY1001/1234
+Study Cockpit with greeting 6 quick tiles & 2 carousels,dashboard,must,yes,yes,S11 CockpitView.tsx
+Responsive shell (bottom 5-tab mobile + persistent left sidebar desktop),shell,must,yes,yes,S11-S22 S28 VaultLayout.tsx
+4 named themes (Obsidian Nebula Cyber Daylight) persisted,theming,must,yes,yes,S22 S28 WCAG AA verified via contrast.py
+Tactile Web Audio UI sound effects toggle,shell,should,yes,yes,S28 audio.ts
+Global Spotlight Command Search (Ctrl/Cmd+K + dynamic count),navigation,must,yes,yes,S24 SpotlightSearch.tsx (13 App Views dynamic)
+Notifications popover (Releases & Academic tabs + deep-link jump),notifications,should,yes,yes,S25 NotificationsMenu.tsx
+Video Classroom with progress tracking & synchronized notes,classes,must,yes,yes,S12 LecturesView.tsx (6 visual lessons + QR codes)
+DPP Practice Arena with auto-grading & mistake logging,practice,must,yes,yes,S13 DppsView.tsx (3 sets auto-graded)
+AI Mistake / Revision Vault (Pending Retry & Resolved Mastery),revision,must,yes,yes,S14 RevisionView.tsx (3-round spaced repetition)
+Tests Hub with Board Tests (Unit filter) & Live CBT tabs,tests,must,yes,yes,S15 TestsView.tsx
+Hybrid Board Test Runner (Sec-A MCQ+Numerical Sec-B/C subjective),tests,must,yes,yes,S26 BoardTestRunner.tsx persistent timer + bilingual KaTeX
+NTA Live CBT Engine (fullscreen gate timer palette 4-state marks review),cbt,must,yes,yes,S27 CbtExamEngine.tsx anti-cheat focus log + reload persistence
+Post-test instant analytics solutions & chapter accuracy breakdown,cbt,must,yes,yes,S27 feeds S14 & S23
+Academic & Exam Planner (Lecture Planner + Test Planner),planner,should,yes,yes,S16 PlannerView.tsx
+3D Formula Flash Cards with EN/BN toggle chapters & Leitner mastery,flashcards,must,yes,yes,S17 FlashCardsView.tsx (12 bilingual cards)
+Interactive SVG Mind Maps Canvas (pan/zoom Active Recall Deep Dive),mindmaps,must,yes,yes,S18 MindMapsView.tsx (zero errors fixed original crash)
+Deep Work Focus Lounge (Pomodoro 25/50/custom + Web Audio soundscapes),focus,must,yes,yes,S19 FocusLoungeView.tsx live (was SOON in original)
+Leaderboard & XP Arena (podium streaks tiers/badges),gamification,should,yes,yes,S20 LeaderboardView.tsx live (was SOON in original)
+Academic Resource Library inside portal,resources,must,yes,yes,S21 LibraryView.tsx (10 printable sheets)
+Student Profile with stats grid free-access badge & Sign Out,profile,must,yes,yes,S22 ProfileView.tsx fixed Tuition Overdue bug on free batch
+Digital Report Card modal (Global Accuracy Round 1/2/3+ recovery & Focus triggers),analytics,must,yes,yes,S23 ReportCardModal.tsx
+Math Copilot AI helper (hints step-by-step LaTeX derivations),ai-tools,should,yes,yes,CopilotView.tsx offline solver + quadratic calculator
+QR-Scan / Code Lookup Video Solutions modal,classes,should,yes,yes,QrSolutionModal.tsx (7 codes w/ synced steps)
+Session integrity monitor (tab switch blur fullscreen exit offline),integrity,must,yes,yes,CbtExamEngine.tsx + PrivacyPage.tsx
+Report Issue flag per question inside tests,tests,could,yes,yes,BoardTestRunner.tsx + CbtExamEngine.tsx
+PWA manifest + install prompt + offline shell caching,pwa,should,yes,yes,manifest.webmanifest + sw.js + install banner
+Bilingual English + বাংলা support across core tools,i18n,must,yes,yes,Doubts FlashCards MindMaps Tests CBT
+Question-paper PDF preview/export for Board Tests,tests,could,yes,yes,PrintableSheetModal.tsx
+Keyboard navigation (arrow keys flip card shortcut search),a11y,could,yes,yes,FlashCards + SpotlightSearch + Escape modals
+Live multiplayer student leaderboard backed by shared server,gamification,could,yes,skip,Requires hosted backend (simulated realistic peer standings locally)
+Real-time third-party LLM API billing/keys for Math Copilot,ai-tools,could,yes,skip,Requires user API key; ships with interactive local step-by-step solver
+Original academy copyrighted PDFs videos & question bank,content,must,yes,skip,Clean-room original content only
+SMS/WhatsApp OTP delivery & live YouTube/Telegram channels,integrations,could,yes,skip,No external messaging account credentials

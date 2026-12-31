@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root,
+[data-theme="obsidian"] {
+  --bg: #0b1020;
+  --surface: #12192e;
+  --surface-raised: #192340;
+  --border: #263252;
+  --border-input: #5f7099;
+  --text: #f1f5ff;
+  --text-muted: #9aa8c7;
+  --accent: #4f46e5;
+  --accent-hover: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+  --on-accent: #ffffff;
+  --gold: #f5b83d;
+  --gold-soft: rgba(245, 184, 61, 0.14);
+  --on-gold: #161306;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.14);
+  --glow-1: rgba(79, 70, 229, 0.22);
+  --glow-2: rgba(245, 184, 61, 0.12);
+  --dot: rgba(154, 168, 199, 0.2);
+  --card-shadow: 0 10px 28px rgba(2, 6, 23, 0.42);
+  color-scheme: dark;
+}
+
+[data-theme="nebula"] {
+  --bg: #0d091d;
+  --surface: #171130;
+  --surface-raised: #211942;
+  --border: #362863;
+  --border-input: #735ea8;
+  --text: #f5f1ff;
+  --text-muted: #b2a3d4;
+  --accent: #9333ea;
+  --accent-hover: #a855f7;
+  --accent-soft: rgba(147, 51, 234, 0.2);
+  --on-accent: #ffffff;
+  --gold: #f5b83d;
+  --gold-soft: rgba(245, 184, 61, 0.15);
+  --on-gold: #161306;
+  --success: #34d399;
+  --success-soft: rgba(52, 211, 153, 0.15);
+  --danger: #fb7185;
+  --danger-soft: rgba(251, 113, 133, 0.16);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+  --glow-1: rgba(147, 51, 234, 0.28);
+  --glow-2: rgba(236, 72, 153, 0.14);
+  --dot: rgba(178, 163, 212, 0.22);
+  --card-shadow: 0 10px 30px rgba(8, 4, 24, 0.5);
+  color-scheme: dark;
+}
+
+[data-theme="cyber"] {
+  --bg: #061318;
+  --surface: #0b1e26;
+  --surface-raised: #122c37;
+  --border: #1f4756;
+  --border-input: #468094;
+  --text: #eafaff;
+  --text-muted: #8ebcc9;
+  --accent: #0e7490;
+  --accent-hover: #0891b2;
+  --accent-soft: rgba(14, 116, 144, 0.24);
+  --on-accent: #ffffff;
+  --gold: #f5b83d;
+  --gold-soft: rgba(245, 184, 61, 0.15);
+  --on-gold: #161306;
+  --success: #2dd4bf;
+  --success-soft: rgba(45, 212, 191, 0.15);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+  --glow-1: rgba(6, 182, 212, 0.22);
+  --glow-2: rgba(45, 212, 191, 0.12);
+  --dot: rgba(142, 188, 201, 0.2);
+  --card-shadow: 0 10px 30px rgba(2, 12, 16, 0.5);
+  color-scheme: dark;
+}
+
+[data-theme="daylight"] {
+  --bg: #f5f7fc;
+  --surface: #ffffff;
+  --surface-raised: #edf1fa;
+  --border: #d6dced;
+  --border-input: #687699;
+  --text: #11172a;
+  --text-muted: #4f5b78;
+  --accent: #4338ca;
+  --accent-hover: #3730a3;
+  --accent-soft: rgba(67, 56, 202, 0.1);
+  --on-accent: #ffffff;
+  --gold: #b45309;
+  --gold-soft: rgba(180, 83, 9, 0.1);
+  --on-gold: #ffffff;
+  --success: #047857;
+  --success-soft: rgba(4, 120, 87, 0.1);
+  --danger: #b91c1c;
+  --danger-soft: rgba(185, 28, 28, 0.1);
+  --warning: #a16207;
+  --warning-soft: rgba(161, 98, 7, 0.1);
+  --glow-1: rgba(67, 56, 202, 0.08);
+  --glow-2: rgba(245, 158, 11, 0.08);
+  --dot: rgba(79, 91, 120, 0.2);
+  --card-shadow: 0 4px 16px rgba(17, 23, 42, 0.08);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
+  --color-border-input: var(--border-input);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-gold: var(--gold);
+  --color-on-gold: var(--on-gold);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+  --font-sans: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+body {
+  background-image:
+    radial-gradient(600px circle at 10% -5%, var(--glow-1), transparent 60%),
+    radial-gradient(500px circle at 95% 10%, var(--glow-2), transparent 55%);
+  background-attachment: fixed;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* 3D Flash Card Flip */
+.perspective-1200 {
+  perspective: 1200px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+/* Mind map dot-grid canvas */
+.dot-grid {
+  background-image: radial-gradient(var(--dot) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+/* Gold glowing button */
+.btn-gold {
+  background: linear-gradient(135deg, #f5b83d 0%, #d99114 100%);
+  color: #161306;
+  box-shadow: 0 8px 24px rgba(245, 184, 61, 0.25);
+}
+.btn-gold:hover {
+  filter: brightness(1.06);
+}
+[data-theme="daylight"] .btn-gold {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  color: #ffffff;
+}
+
+/* KaTeX theme sync */
+.katex {
+  font-size: 1.03em;
+  color: inherit;
+}
+.katex-display {
+  margin: 0.6rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.2rem;
+}
+
+/* Safe area bottom padding for mobile PWA */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .transform-style-3d,
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Subtle print styling for Formula Sheets & Board Test PDFs */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
