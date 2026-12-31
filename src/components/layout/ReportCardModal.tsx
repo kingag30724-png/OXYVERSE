@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { ShieldCheck, Target, Lightbulb, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Target, Lightbulb, ArrowRight, Printer } from 'lucide-react';
 import { Modal, Button } from '../ui/Primitives';
+import { BrandLogo, OxyChemBadge } from '../BrandLogo';
 import { useApp } from '../../store';
 import { VaultTab } from '../../types';
 
@@ -9,7 +10,7 @@ export const ReportCardModal: React.FC<{
   onClose: () => void;
   onOpenRevision: (tab: VaultTab) => void;
 }> = ({ open, onClose, onOpenRevision }) => {
-  const { state, playClick } = useApp();
+  const { state, currentUser, playClick } = useApp();
 
   const stats = useMemo(() => {
     const submitted = Object.values(state.attempts).filter((a) => a.submittedAt);
@@ -53,12 +54,42 @@ export const ReportCardModal: React.FC<{
       size="lg"
     >
       <div className="p-5 space-y-6">
+        {/* Branded header visible on Print / Save PDF */}
+        <div className="hidden print-only border-b border-gray-300 pb-4 mb-2">
+          <div className="flex items-center justify-between gap-4">
+            <BrandLogo size="sm" showTagline={false} />
+            <OxyChemBadge size="xs" label="OXYCHEM" />
+          </div>
+          <div className="mt-3 text-sm font-bold text-gray-900">
+            Student Performance Report Card — {currentUser?.name || 'Demo Scholar'}
+          </div>
+          <div className="text-xs text-gray-600 mt-0.5">
+            Roll No: {currentUser?.id || 'OXY1001'} · Batch: {currentUser?.batchName || 'MADHYAMIK 2027 FREE'} · Generated: {new Date().toLocaleDateString()}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+          <span className="text-xs text-text-muted">
+            Export a clean A4 PDF copy for parents or offline revision.
+          </span>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              playClick();
+              window.print();
+            }}
+          >
+            <Printer className="w-4 h-4 text-gold" /> Print / Save PDF
+          </Button>
+        </div>
+
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-border bg-surface p-5 text-center">
+          <div className="rounded-2xl border border-border bg-surface p-5 text-center print-card">
             <div className="text-[11px] font-bold tracking-wider uppercase text-text-muted">Global Accuracy</div>
             <div className="mt-2 text-3xl sm:text-4xl font-extrabold text-gold">{stats.globalAccuracy}%</div>
           </div>
-          <div className="rounded-2xl border border-border bg-surface p-5 text-center">
+          <div className="rounded-2xl border border-border bg-surface p-5 text-center print-card">
             <div className="text-[11px] font-bold tracking-wider uppercase text-text-muted">Tests Analyzed</div>
             <div className="mt-2 text-3xl sm:text-4xl font-extrabold text-accent-hover">{stats.testsAnalyzed}</div>
           </div>
@@ -72,7 +103,7 @@ export const ReportCardModal: React.FC<{
               { label: 'Round 2', data: stats.r2, color: 'bg-gold' },
               { label: 'Round 3+', data: stats.r3, color: 'bg-success' },
             ].map((row) => (
-              <div key={row.label} className="rounded-xl border border-border bg-surface p-3.5">
+              <div key={row.label} className="rounded-xl border border-border bg-surface p-3.5 print-card">
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span className="text-text">{row.label}</span>
                   <span className="text-gold">{row.data.pct}%</span>

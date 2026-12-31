@@ -3,13 +3,15 @@ import { Eye, EyeOff, Maximize2, Minimize2, Plus, Minus, Crosshair, X, ArrowLeft
 import { MIND_MAPS } from '../../data/seed';
 import { MindMapNode, VaultTab } from '../../types';
 import { useApp } from '../../store';
-import { Badge, Button } from '../../components/ui/Primitives';
+import { Badge } from '../../components/ui/Primitives';
+import { BridgeText, LangModeSwitch } from '../../components/ui/BridgeText';
 import { MathBlock } from '../../utils/math';
 import { cn } from '../../utils/cn';
 
 export const MindMapsView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = ({ onSelectTab }) => {
-  const { state, playClick } = useApp();
-  const bn = state.settings.language === 'bn';
+  const { state, setLanguage, playClick } = useApp();
+  const lang = state.settings.language;
+  const bn = lang === 'bn' || lang === 'bridge';
 
   const [mapId, setMapId] = useState(MIND_MAPS[0].id);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -95,7 +97,16 @@ export const MindMapsView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = 
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <LangModeSwitch
+            value={lang}
+            onChange={(next) => {
+              playClick();
+              setLanguage(next);
+            }}
+            compact
+            className="hidden sm:inline-flex"
+          />
           <button
             type="button"
             aria-label="Active Recall"
@@ -259,9 +270,12 @@ export const MindMapsView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = 
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs sm:text-sm text-text-muted leading-relaxed">
-              {bn ? selectedNode.summaryBn : selectedNode.summaryEn}
-            </p>
+            <BridgeText
+              textBn={selectedNode.summaryBn}
+              textEn={selectedNode.summaryEn}
+              lang={lang}
+              className="block text-xs sm:text-sm text-text-muted leading-relaxed"
+            />
             {selectedNode.formulas && selectedNode.formulas.length > 0 && (
               <div className="space-y-2">
                 <div className="text-[10px] font-bold uppercase tracking-widest text-gold">Key Formulas</div>

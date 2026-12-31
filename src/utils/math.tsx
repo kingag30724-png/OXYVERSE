@@ -32,11 +32,25 @@ function tokenize(input: string): Segment[] {
   return segments;
 }
 
+function renderInlineBold(text: string, keyPrefix: number): React.ReactNode[] {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={`${keyPrefix}-${idx}`} className="font-bold">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={`${keyPrefix}-${idx}`}>{part}</React.Fragment>;
+  });
+}
+
 export const MathText: React.FC<MathTextProps> = ({ text, className }) => {
   const rendered = useMemo(() => {
     return tokenize(text).map((seg, i) => {
       if (seg.type === 'text') {
-        return <React.Fragment key={i}>{seg.value}</React.Fragment>;
+        return <React.Fragment key={i}>{renderInlineBold(seg.value, i)}</React.Fragment>;
       }
       try {
         const html = katex.renderToString(seg.value, {

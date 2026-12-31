@@ -1,13 +1,19 @@
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { ClipboardList, Monitor, Filter, Eye, Play, Calendar, Clock } from 'lucide-react';
 import { TEST_PAPERS } from '../../data/seed';
 import { TestPaper } from '../../types';
 import { useApp } from '../../store';
 import { Badge, Button, Card, SegmentedTabs } from '../../components/ui/Primitives';
-import { BoardTestRunner } from '../../components/exam/BoardTestRunner';
-import { PrintableSheetModal } from '../../components/layout/PrintableSheetModal';
+import { FullPageSkeleton } from '../../components/ui/Skeleton';
 import { formatShortDate } from '../../utils/format';
 import { OxyChemBadge } from '../../components/BrandLogo';
+
+const BoardTestRunner = lazy(() =>
+  import('../../components/exam/BoardTestRunner').then((m) => ({ default: m.BoardTestRunner }))
+);
+const PrintableSheetModal = lazy(() =>
+  import('../../components/layout/PrintableSheetModal').then((m) => ({ default: m.PrintableSheetModal }))
+);
 
 export const TestsView: React.FC<{ onLaunchCbt: (testId: string) => void }> = ({ onLaunchCbt }) => {
   const { state, playClick } = useApp();
@@ -184,8 +190,16 @@ export const TestsView: React.FC<{ onLaunchCbt: (testId: string) => void }> = ({
         </div>
       )}
 
-      {activeBoard && <BoardTestRunner paper={activeBoard} onClose={() => setActiveBoard(null)} />}
-      <PrintableSheetModal sheet={null} paper={previewPaper} onClose={() => setPreviewPaper(null)} />
+      {activeBoard && (
+        <Suspense fallback={<FullPageSkeleton label="Opening Board Test…" />}>
+          <BoardTestRunner paper={activeBoard} onClose={() => setActiveBoard(null)} />
+        </Suspense>
+      )}
+      {previewPaper && (
+        <Suspense fallback={null}>
+          <PrintableSheetModal sheet={null} paper={previewPaper} onClose={() => setPreviewPaper(null)} />
+        </Suspense>
+      )}
     </div>
   );
 };

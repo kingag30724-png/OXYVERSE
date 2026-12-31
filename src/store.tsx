@@ -16,8 +16,7 @@ import {
 import { BATCHES, NOTIFICATIONS, TEST_PAPERS } from './data/seed';
 import { playTactile, SoundscapeType } from './utils/audio';
 import { makeStudentId, todayIso } from './utils/format';
-
-const STORAGE_KEY = 'oxyverse_portal_state_v1';
+import { storageAdapter } from './services/storage';
 
 const DEFAULT_DEMO_USER: UserProfile = {
   id: 'OXY1001',
@@ -56,19 +55,14 @@ const INITIAL_STATE: AppState = {
 };
 
 function loadState(): AppState {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_STATE;
-    const parsed = JSON.parse(raw) as Partial<AppState>;
-    return {
-      ...INITIAL_STATE,
-      ...parsed,
-      settings: { ...INITIAL_STATE.settings, ...(parsed.settings || {}) },
-      users: parsed.users && parsed.users.length > 0 ? parsed.users : [DEFAULT_DEMO_USER],
-    };
-  } catch {
-    return INITIAL_STATE;
-  }
+  const parsed = storageAdapter.load();
+  if (!parsed) return INITIAL_STATE;
+  return {
+    ...INITIAL_STATE,
+    ...parsed,
+    settings: { ...INITIAL_STATE.settings, ...(parsed.settings || {}) },
+    users: parsed.users && parsed.users.length > 0 ? parsed.users : [DEFAULT_DEMO_USER],
+  };
 }
 
 export interface ToastItem {
@@ -99,6 +93,9 @@ interface AppContextValue {
   recordFocusEvent: (attemptId: string, event: FocusEvent, awayDeltaSec?: number) => void;
   submitTest: (attemptId: string) => TestAttempt | null;
   setSubjectiveCheck: (attemptId: string, qId: string, result: 'correct' | 'wrong') => void;
+  toggleRubricStep: (attemptId: string, qId: string, stepId: string) => void;
+  addMistakeFromRubric: (sourceType: 'dpp' | 'board' | 'cbt', sourceTitle: string, question: Question) => void;
+  replaceAllState: (nextState: AppState) => void;
   completeDpp: (dppId: string, title: string, questions: Question[], answers: Record<string, string>) => {
     score: number;
     maxScore: number;
@@ -134,19 +131,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         obsidian: '#0b1020',
         nebula: '#0d091d',
         cyber: '#061318',
-        daylight: '#f5f7fc',
+        daylight: '#faf9f6',
       };
       meta.setAttribute('content', colors[state.settings.theme]);
     }
   }, [state.settings.theme]);
 
-  // Persist to localStorage
+  // Persist via pluggable StorageAdapter (localStorage by default)
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {
-      // storage quota fallback
-    }
+    storageAdapter.save(state);
   }, [state]);
 
   const pushToast = useCallback((message: string, tone: ToastItem['tone'] = 'info') => {
@@ -509,6 +502,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   }, []);
 
+  const toggleRubricStep = useCallback((attemptId: string, qId: string, stepId: string) => {
+    setState((prev) => {
+      const att = prev.attempts[attemptId];
+      if (!att) return prev;
+      const existing = att.rubricChecks?.[qId] || {};
+      return {
+        ...prev,
+        attempts: {
+          ...prev.attempts,
+          [attemptId]: {
+            ...att,
+            rubricChecks: {
+              ...(att.rubricChecks || {}),
+              [qId]: { ...existing, [stepId]: !existing[stepId] },
+            },
+          },
+        },
+      };
+    });
+  }, []);
+
+  const addMistakeFromRubric = useCallback(
+    (sourceType: 'dpp' | 'board' | 'cbt', sourceTitle: string, question: Question) => {
+      setState((prev) => ({
+        ...prev,
+        mistakes: mergeMistakes(prev.mistakes, sourceType, sourceTitle, [{ question, outcome: 'wrong' }]),
+      }));
+    },
+    []
+  );
+
+  const replaceAllState = useCallback((nextState: AppState) => {
+    setState({
+      ...INITIAL_STATE,
+      ...nextState,
+      settings: { ...INITIAL_STATE.settings, ...(nextState.settings || {}) },
+      users: nextState.users && nextState.users.length > 0 ? nextState.users : [DEFAULT_DEMO_USER],
+    });
+  }, []);
+
   const completeDpp = useCallback(
     (dppId: string, title: string, questions: Question[], answers: Record<string, string>) => {
       let score = 0;
@@ -713,6 +746,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     recordFocusEvent,
     submitTest,
     setSubjectiveCheck,
+    toggleRubricStep,
+    addMistakeFromRubric,
+    replaceAllState,
     completeDpp,
     retryMistake,
     toggleFlashcardMastered,

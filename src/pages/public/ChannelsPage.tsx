@@ -3,6 +3,8 @@ import { ChevronDown, BookOpen, MessageSquare, Sparkles, Compass } from 'lucide-
 import { Link } from 'react-router-dom';
 import { PublicLayout } from '../../components/layout/PublicLayout';
 import { Card } from '../../components/ui/Primitives';
+import { WhatsAppButton } from '../../components/ui/WhatsAppButton';
+import { getFormattedTeacherPhone } from '../../utils/whatsapp';
 
 const CHANNELS = [
   {
@@ -50,7 +52,7 @@ const FAQS = [
   },
   {
     q: 'Does it work cleanly on mobile phones and offline?',
-    a: 'Yes! OXYVERSE ships with a PWA manifest and offline shell cache, a mobile 5-tab navigation bar, and persistent localStorage saving.',
+    a: 'Yes! OXYVERSE ships with a PWA manifest, offline shell cache, mobile 5-tab navigation bar, pluggable local storage adapter, and JSON backup export/restore.',
   },
 ];
 
@@ -82,6 +84,24 @@ export const ChannelsPage: React.FC = () => {
             </Link>
           ))}
         </div>
+
+        <Card className="border-success/35 bg-[var(--success-soft)]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 reading-card">
+          <div className="space-y-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-success">
+              Direct Teacher Support
+            </p>
+            <h2 className="text-lg font-extrabold text-text">Connect on WhatsApp ({getFormattedTeacherPhone()})</h2>
+            <p className="text-xs sm:text-sm text-text-muted">
+              Ask about batch schedules, study doubts, printed PDFs, or mentorship enrollment — opens WhatsApp directly.
+            </p>
+          </div>
+          <WhatsAppButton
+            message="Hello OXYVERSE! I have a question about classes, doubts, or batch enrollment."
+            label="Message on WhatsApp"
+            size="lg"
+            className="w-full sm:w-auto shrink-0"
+          />
+        </Card>
 
         <section className="space-y-4">
           <div className="text-center">

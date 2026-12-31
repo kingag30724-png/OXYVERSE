@@ -6,7 +6,7 @@
   --bg: #0b1020;
   --surface: #12192e;
   --surface-raised: #192340;
-  --border: #263252;
+  --border: #222d47;
   --border-input: #5f7099;
   --text: #f1f5ff;
   --text-muted: #9aa8c7;
@@ -34,7 +34,7 @@
   --bg: #0d091d;
   --surface: #171130;
   --surface-raised: #211942;
-  --border: #362863;
+  --border: #2f2354;
   --border-input: #735ea8;
   --text: #f5f1ff;
   --text-muted: #b2a3d4;
@@ -62,7 +62,7 @@
   --bg: #061318;
   --surface: #0b1e26;
   --surface-raised: #122c37;
-  --border: #1f4756;
+  --border: #1a3b47;
   --border-input: #468094;
   --text: #eafaff;
   --text-muted: #8ebcc9;
@@ -87,30 +87,30 @@
 }
 
 [data-theme="daylight"] {
-  --bg: #f5f7fc;
-  --surface: #ffffff;
-  --surface-raised: #edf1fa;
-  --border: #d6dced;
-  --border-input: #687699;
-  --text: #11172a;
-  --text-muted: #4f5b78;
+  --bg: #faf9f6;
+  --surface: #f7f6f2;
+  --surface-raised: #efece5;
+  --border: #dcd8ce;
+  --border-input: #6d6a62;
+  --text: #1b1d24;
+  --text-muted: #525663;
   --accent: #4338ca;
   --accent-hover: #3730a3;
-  --accent-soft: rgba(67, 56, 202, 0.1);
+  --accent-soft: rgba(67, 56, 202, 0.09);
   --on-accent: #ffffff;
-  --gold: #b45309;
-  --gold-soft: rgba(180, 83, 9, 0.1);
+  --gold: #9a5006;
+  --gold-soft: rgba(154, 80, 6, 0.1);
   --on-gold: #ffffff;
   --success: #047857;
   --success-soft: rgba(4, 120, 87, 0.1);
   --danger: #b91c1c;
-  --danger-soft: rgba(185, 28, 28, 0.1);
-  --warning: #a16207;
-  --warning-soft: rgba(161, 98, 7, 0.1);
-  --glow-1: rgba(67, 56, 202, 0.08);
-  --glow-2: rgba(245, 158, 11, 0.08);
-  --dot: rgba(79, 91, 120, 0.2);
-  --card-shadow: 0 4px 16px rgba(17, 23, 42, 0.08);
+  --danger-soft: rgba(185, 28, 28, 0.09);
+  --warning: #8f4f05;
+  --warning-soft: rgba(143, 79, 5, 0.1);
+  --glow-1: rgba(67, 56, 202, 0.04);
+  --glow-2: rgba(180, 83, 9, 0.04);
+  --dot: rgba(82, 86, 99, 0.18);
+  --card-shadow: 0 2px 12px rgba(27, 29, 36, 0.06);
   color-scheme: light;
 }
 
@@ -130,7 +130,7 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
-  --font-sans: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html,
@@ -139,7 +139,7 @@ body,
   min-height: 100%;
   background-color: var(--bg);
   color: var(--text);
-  font-family: 'Inter', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Inter', 'Hind Siliguri', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -212,21 +212,68 @@ body {
   color: #ffffff;
 }
 
-/* KaTeX theme sync */
-.katex {
+/* KaTeX + Bengali optical alignment */
+.bn-text,
+[lang="bn"] {
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+  line-height: 1.75;
   font-size: 1.03em;
+  overflow-wrap: break-word;
+}
+.katex {
+  font-size: 1.01em;
+  line-height: 1.2;
+  vertical-align: -0.04em;
   color: inherit;
+  padding: 0 0.06em;
 }
 .katex-display {
-  margin: 0.6rem 0;
+  margin: 0.7rem 0;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.25rem;
+}
+/* Softer exam/reading card framing on dark themes */
+.reading-card {
+  border-color: color-mix(in srgb, var(--border) 82%, transparent);
+}
+/* Highlighted English keywords inside Bengali Bridge Mode */
+.bridge-term {
+  display: inline;
+  padding: 0.05em 0.32em;
+  margin: 0 0.08em;
+  border-radius: 0.38em;
+  font-weight: 600;
+  font-size: 0.94em;
+  background: var(--accent-soft);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+  white-space: nowrap;
 }
 
 /* Safe area bottom padding for mobile PWA */
 .pb-safe {
   padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+/* Theme-aware logo frames for exact non-transparent JPG brand assets */
+.logo-frame-dark {
+  background: #01030a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 2px 10px rgba(2, 6, 23, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+[data-theme="daylight"] .logo-frame-dark {
+  border-color: rgba(15, 23, 42, 0.16);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
+}
+.logo-frame-light {
+  background: #ffffff;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.2);
+}
+[data-theme="daylight"] .logo-frame-light {
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.07);
 }
 
 /* Reduced motion accessibility */
@@ -241,13 +288,29 @@ body {
   }
 }
 
-/* Subtle print styling for Formula Sheets & Board Test PDFs */
+/* Print stylesheet for Formula Sheets, Board Papers & Digital Report Card */
 @media print {
-  body {
+  @page {
+    margin: 14mm;
+  }
+  body,
+  html,
+  #root {
     background: #ffffff !important;
+    background-image: none !important;
     color: #111827 !important;
   }
   .no-print {
     display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-card {
+    border: 1px solid #d1d5db !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
   }
 }

@@ -1,15 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Globe, CheckCircle2, Layers } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CheckCircle2, Layers } from 'lucide-react';
 import { FLASH_CARDS } from '../../data/seed';
 import { useApp } from '../../store';
 import { Badge, Button } from '../../components/ui/Primitives';
-import { MathBlock, MathText } from '../../utils/math';
+import { BridgeText, LangModeSwitch } from '../../components/ui/BridgeText';
+import { MathBlock } from '../../utils/math';
 import { cn } from '../../utils/cn';
 
 export const FlashCardsView: React.FC = () => {
   const { state, setLanguage, toggleFlashcardMastered, playClick, pushToast } = useApp();
   const lang = state.settings.language;
-  const bn = lang === 'bn';
+  const bn = lang === 'bn' || lang === 'bridge';
 
   const [chapter, setChapter] = useState('ALL');
   const [index, setIndex] = useState(0);
@@ -71,18 +72,13 @@ export const FlashCardsView: React.FC = () => {
             {masteredCount} / {FLASH_CARDS.length} formulas mastered · Space to flip, arrows to switch
           </p>
         </div>
-        <button
-          type="button"
-          aria-label="Switch Language"
-          onClick={() => {
+        <LangModeSwitch
+          value={lang}
+          onChange={(next) => {
             playClick();
-            setLanguage(bn ? 'en' : 'bn');
+            setLanguage(next);
           }}
-          className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-bold text-text hover:border-gold cursor-pointer"
-        >
-          <Globe className="w-4 h-4 text-gold" />
-          {bn ? 'বাংলা → English' : 'English → বাংলা'}
-        </button>
+        />
       </div>
 
       {/* Chapter Dropdown + Scrollable Chips */}
@@ -186,8 +182,10 @@ export const FlashCardsView: React.FC = () => {
                 <h2 className="text-xl sm:text-2xl font-extrabold text-text">
                   {bn ? current.titleBn : current.titleEn}
                 </h2>
-                <MathText
-                  text={bn ? current.promptBn : current.promptEn}
+                <BridgeText
+                  textBn={current.promptBn}
+                  textEn={current.promptEn}
+                  lang={lang}
                   className="block text-sm sm:text-base text-text-muted max-w-md mx-auto leading-relaxed"
                 />
               </div>
@@ -210,12 +208,14 @@ export const FlashCardsView: React.FC = () => {
                     <MathBlock tex={current.formula} />
                   </div>
                 )}
-                <MathText
-                  text={bn ? current.answerBn : current.answerEn}
+                <BridgeText
+                  textBn={current.answerBn}
+                  textEn={current.answerEn}
+                  lang={lang}
                   className="block text-sm sm:text-base text-text text-center leading-relaxed"
                 />
                 <div className="rounded-xl border border-gold/30 bg-[var(--gold-soft)] p-3 text-xs text-gold text-center">
-                  <MathText text={bn ? current.tipBn : current.tipEn} />
+                  <BridgeText textBn={current.tipBn} textEn={current.tipEn} lang={lang} />
                 </div>
               </div>
 

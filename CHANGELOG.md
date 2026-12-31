@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-31
+
+### Added
+- **Phase 1 — Performance & Brand Lockup:** Route-, vault-view-, exam-runner-, and modal-level `React.lazy` code splitting with `Skeleton` fallbacks, Vite `manualChunks` (`vendor-react`, `vendor-router`, `vendor-katex`, `vendor-icons`) cutting entry JS ~86% (`841 kB` → `120 kB`), `VITE_BASE` override (`./` default), and theme-aware `<BrandLogo />` frames.
+- **Phase 2 — Calm Mobile-First Study Desk & Typography:** Added **"Today's 3-Step Plan"** hero card, Streak / Vault Recovery / Chapter Mastery strip, grouped Learn / Practice / Revise / Tools cards, mobile icon-only search button (`⌘K` desktop-only), `Hind Siliguri` Bengali font pairing with inline KaTeX optical alignment, and warm low-glare **Daylight** paper theme (`#FAF9F6` / `#F7F6F2`).
+- **Phase 3 — Pedagogy & Exam Runners:** Added **Bridge Mode** (`বাংলা + English` NEET/JEE keyword pills) across exams, Flash Cards, Mind Maps, and Revision Vault; **Step-Marking Self-Grading Rubric** (Sec B/C) with partial score rollup & one-tap Mistake Vault send; **Mobile Exam Safe Mode** in CBT Engine (10s `visibilitychange` grace window + `pageshow`/`focus` timestamp timer re-sync + bottom-sheet Question Palette); and low-anxiety **Weekly Consistency** default tab with opt-in **XP Arena**.
+- **Phase 4 — Data Safety & WhatsApp Doubt Bridge:** Added pluggable `StorageAdapter` (`src/services/storage/`), validated **Export / Restore `.json` Backup**, **Print / Save PDF Report Card** (`@media print` + branded print header), and one-tap **Teacher WhatsApp (`+91 76996 02561`)** button on Doubts, Channels, and Apply (plus optional `VITE_DOUBT_WEBHOOK_URL` and `.env.example`).
+- **Phase 5 — 100% Offline Syllabus-Grounded Local Intelligence Engine (`src/services/localAI/`):** Pure TypeScript BM25 + fuzzy Banglish/Bengali/English search & composer (`10.36 kB` gzipped) auto-indexing 120 items from `src/data/seed.ts`. Includes Concept & Formula cards, 3-level Socratic Hint Ladder, 5-item Mini-Drill, 3-step Local Mistake Pattern Coach, mandatory clickable source citations, and zero-hallucination refusal fallback with `?q=` Doubt Box pre-fill. Zero external AI APIs or API keys.
+
+### Fixed
+- Rendered inline `**bold**` formatting cleanly inside `MathText` (removing literal asterisks across Copilot, Hint Ladders, and solutions).
+
 ## [1.0.0] - 2026-12-31
 
 ### Added

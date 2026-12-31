@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
   Search,
   Bell,
@@ -31,10 +31,17 @@ import { useApp } from '../../store';
 import { BrandLogo, OxyChemBadge } from '../BrandLogo';
 import { getLevelInfo } from '../../utils/format';
 import { cn } from '../../utils/cn';
-import { NotificationsMenu } from './NotificationsMenu';
-import { SpotlightSearch } from './SpotlightSearch';
-import { QrSolutionModal } from './QrSolutionModal';
 import { LECTURES, DPPS, TEST_PAPERS, PLANNER_ITEMS } from '../../data/seed';
+
+const NotificationsMenu = lazy(() =>
+  import('./NotificationsMenu').then((m) => ({ default: m.NotificationsMenu }))
+);
+const SpotlightSearch = lazy(() =>
+  import('./SpotlightSearch').then((m) => ({ default: m.SpotlightSearch }))
+);
+const QrSolutionModal = lazy(() =>
+  import('./QrSolutionModal').then((m) => ({ default: m.QrSolutionModal }))
+);
 
 interface VaultLayoutProps {
   activeTab: VaultTab;
@@ -383,8 +390,9 @@ export const VaultLayout: React.FC<VaultLayoutProps> = ({
         )}
 
         {/* Top header bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-bg/85 backdrop-blur-md px-3.5 sm:px-6 py-2.5 no-print">
-          <div className="flex items-center gap-2 flex-1 min-w-0">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border/80 bg-bg/90 backdrop-blur-md px-3 sm:px-6 py-2.5 no-print">
+          <div className="flex items-center gap-2 min-w-0">
+            {/* Mobile compact tappable Search icon (keeps 360px headers calm) */}
             <button
               type="button"
               onClick={() => {
@@ -392,11 +400,23 @@ export const VaultLayout: React.FC<VaultLayoutProps> = ({
                 setSearchOpen(true);
               }}
               aria-label="Search"
-              className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:text-sm text-text-muted hover:text-text hover:border-border-input cursor-pointer w-full max-w-xs"
+              className="flex sm:hidden h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface text-text-muted hover:text-text cursor-pointer"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+            {/* Desktop/tablet search trigger with ⌘K badge */}
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setSearchOpen(true);
+              }}
+              aria-label="Search"
+              className="hidden sm:flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm text-text-muted hover:text-text hover:border-border-input cursor-pointer w-64 md:w-72"
             >
               <Search className="w-4 h-4 shrink-0" />
               <span className="truncate">Search tests, formulas...</span>
-              <kbd className="hidden sm:inline ml-auto rounded border border-border bg-bg px-1.5 py-0.5 text-[10px] font-mono">
+              <kbd className="hidden md:inline ml-auto rounded border border-border bg-bg px-1.5 py-0.5 text-[10px] font-mono">
                 ⌘K
               </kbd>
             </button>
@@ -497,7 +517,7 @@ export const VaultLayout: React.FC<VaultLayoutProps> = ({
                   else onSelectTab(item.id);
                 }}
                 className={cn(
-                  'flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-semibold cursor-pointer transition-colors',
+                  'flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 min-h-[48px] text-[10px] font-semibold cursor-pointer transition-colors',
                   active ? 'text-text' : 'text-text-muted'
                 )}
               >
@@ -516,19 +536,31 @@ export const VaultLayout: React.FC<VaultLayoutProps> = ({
         </div>
       </nav>
 
-      {/* Overlays */}
-      <SpotlightSearch
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        onSelectTab={handleTab}
-        onLaunchCbt={onLaunchCbt}
-      />
-      <NotificationsMenu
-        open={notifOpen}
-        onClose={() => setNotifOpen(false)}
-        onNavigate={handleTab}
-      />
-      <QrSolutionModal open={qrOpen} onClose={() => setQrOpen(false)} />
+      {/* Lazy Overlays */}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <SpotlightSearch
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            onSelectTab={handleTab}
+            onLaunchCbt={onLaunchCbt}
+          />
+        </Suspense>
+      )}
+      {notifOpen && (
+        <Suspense fallback={null}>
+          <NotificationsMenu
+            open={notifOpen}
+            onClose={() => setNotifOpen(false)}
+            onNavigate={handleTab}
+          />
+        </Suspense>
+      )}
+      {qrOpen && (
+        <Suspense fallback={null}>
+          <QrSolutionModal open={qrOpen} onClose={() => setQrOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 };

@@ -172,7 +172,7 @@ export const Modal: React.FC<{
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm',
+        'fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm print:static print:inset-auto print:block print:bg-white print:p-0 print:backdrop-blur-none',
         size === 'full' ? 'p-0' : 'p-3 sm:p-5'
       )}
       role="dialog"
@@ -184,12 +184,12 @@ export const Modal: React.FC<{
     >
       <div
         className={cn(
-          'flex w-full flex-col overflow-hidden border border-border bg-bg shadow-2xl',
+          'flex w-full flex-col overflow-hidden border border-border bg-bg shadow-2xl print:max-w-none print:max-h-none print:overflow-visible print:border-0 print:bg-white print:shadow-none',
           sizes[size]
         )}
       >
         {(title || subtitle) && (
-          <div className="flex items-start justify-between gap-4 border-b border-border bg-surface px-5 py-3.5 shrink-0">
+          <div className="flex items-start justify-between gap-4 border-b border-border bg-surface px-5 py-3.5 shrink-0 no-print">
             <div>
               {title && <h2 className="text-base sm:text-lg font-bold text-text">{title}</h2>}
               {subtitle && <p className="text-xs text-text-muted mt-0.5">{subtitle}</p>}
@@ -204,7 +204,7 @@ export const Modal: React.FC<{
             </button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto">{children}</div>
+        <div className="flex-1 overflow-y-auto print:overflow-visible">{children}</div>
       </div>
     </div>
   );

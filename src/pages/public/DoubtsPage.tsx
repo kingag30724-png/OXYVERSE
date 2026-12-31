@@ -1,59 +1,106 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, Shield, ArrowLeft } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Shield, ArrowLeft, History, Clock } from 'lucide-react';
 import { BrandLogo, OxyChemBadge } from '../../components/BrandLogo';
 import { Badge, Button } from '../../components/ui/Primitives';
+import { LangModeSwitch } from '../../components/ui/BridgeText';
+import { WhatsAppButton } from '../../components/ui/WhatsAppButton';
 import { useApp } from '../../store';
 import { Lang } from '../../types';
+import { formatDoubtForWhatsApp, getFormattedTeacherPhone } from '../../utils/whatsapp';
+
+const DOUBT_WEBHOOK_URL = (import.meta.env.VITE_DOUBT_WEBHOOK_URL || '').trim();
+
+type DeliveryStatus = 'local' | 'webhook_sent' | 'webhook_failed';
 
 export const DoubtsPage: React.FC = () => {
-  const { submitDoubt, playClick } = useApp();
+  const { state, submitDoubt, playClick } = useApp();
+  const [searchParams] = useSearchParams();
+  const prefill = searchParams.get('q') || '';
   const [lang, setLang] = useState<Lang>('bn');
   const [honeypot, setHoneypot] = useState('');
   const [nickname, setNickname] = useState('');
   const [classLevel, setClassLevel] = useState('Class 10 (Madhyamik)');
   const [subject, setSubject] = useState('Maths');
   const [kind, setKind] = useState('Doubt');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState(prefill);
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [deliveryStatus, setDeliveryStatus] = useState<DeliveryStatus>('local');
+  const [lastWhatsappText, setLastWhatsappText] = useState('');
 
-  const bn = lang === 'bn';
+  const bn = lang === 'bn' || lang === 'bridge';
+  const teacherPhone = getFormattedTeacherPhone();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const liveWhatsappMessage = useMemo(
+    () =>
+      formatDoubtForWhatsApp({
+        nickname,
+        classLevel,
+        subject,
+        kind,
+        message,
+      }),
+    [nickname, classLevel, subject, kind, message]
+  );
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (honeypot.trim()) {
       setSubmitted(true);
       return;
     }
-    if (!message.trim()) return;
-    submitDoubt({ nickname: nickname.trim() || 'Anonymous', classLevel, subject, kind, message: message.trim(), lang });
+    if (!message.trim() || sending) return;
+
+    const payload = {
+      nickname: nickname.trim() || 'Anonymous',
+      classLevel,
+      subject,
+      kind,
+      message: message.trim(),
+      lang,
+    };
+
+    const waText = formatDoubtForWhatsApp(payload);
+    setLastWhatsappText(waText);
+
+    // Always save locally for the student's history
+    submitDoubt(payload);
+
+    if (DOUBT_WEBHOOK_URL) {
+      setSending(true);
+      try {
+        const res = await fetch(DOUBT_WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, submittedAt: new Date().toISOString(), source: 'OXYVERSE' }),
+        });
+        setDeliveryStatus(res.ok ? 'webhook_sent' : 'webhook_failed');
+      } catch {
+        setDeliveryStatus('webhook_failed');
+      } finally {
+        setSending(false);
+      }
+    } else {
+      setDeliveryStatus('local');
+    }
+
     playClick('success');
     setSubmitted(true);
     setMessage('');
   };
 
+  const recentDoubts = state.doubts.slice(0, 5);
+
   return (
     <div className="min-h-screen bg-bg text-text p-4 sm:p-6 flex flex-col justify-center">
       <div className="mx-auto w-full max-w-lg space-y-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Link to="/" className="inline-flex items-center gap-2 text-xs text-text-muted hover:text-text">
             <ArrowLeft className="w-4 h-4" />
             <BrandLogo size="sm" showTagline={false} />
           </Link>
-          <div className="inline-flex rounded-xl border border-border bg-surface p-0.5" role="group" aria-label="Language selector">
-            {(['bn', 'en'] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                onClick={() => setLang(l)}
-                className={`rounded-lg px-3 py-1 text-xs font-bold cursor-pointer ${
-                  lang === l ? 'bg-accent text-on-accent' : 'text-text-muted'
-                }`}
-              >
-                {l === 'bn' ? 'বাংলা' : 'English'}
-              </button>
-            ))}
-          </div>
+          <LangModeSwitch value={lang} onChange={setLang} compact />
         </div>
 
         <div className="rounded-3xl border border-border bg-surface p-6 sm:p-7 space-y-5 shadow-[var(--card-shadow)]">
@@ -70,17 +117,42 @@ export const DoubtsPage: React.FC = () => {
           </div>
 
           {submitted ? (
-            <div className="rounded-2xl border border-success/40 bg-[var(--success-soft)] p-6 text-center space-y-3">
+            <div className="rounded-2xl border border-success/40 bg-[var(--success-soft)] p-6 text-center space-y-4">
               <CheckCircle2 className="w-10 h-10 text-success mx-auto" />
               <h2 className="text-lg font-bold text-text">
-                {bn ? 'তোমার মেসেজ নিরাপদে পৌঁছেছে!' : 'Message Received Safely!'}
+                {deliveryStatus === 'webhook_sent'
+                  ? bn
+                    ? 'তোমার মেসেজ টিচারের কাছে পৌঁছে গেছে!'
+                    : 'Sent to Teacher Successfully!'
+                  : bn
+                  ? 'তোমার প্রশ্ন লোকাল হিস্ট্রিতে সেভ হয়েছে!'
+                  : 'Saved to Your Doubt History!'}
               </h2>
-              <p className="text-xs text-text-muted">
-                {bn ? 'ধন্যবাদ! সেরা প্রশ্নগুলো নিয়ে আমরা পরবর্তী গাইড ও PDF বানাবো।' : 'Thank you! Saved anonymously in this browser session.'}
+              <p className="text-xs text-text-muted leading-relaxed">
+                {deliveryStatus === 'webhook_sent'
+                  ? bn
+                    ? 'দ্রুত উত্তরের জন্য নিচে এক ট্যাপে WhatsApp-এও পাঠিয়ে রাখতে পারো।'
+                    : 'Want a faster reply? You can also share it directly on WhatsApp below.'
+                  : deliveryStatus === 'webhook_failed'
+                  ? bn
+                    ? 'সার্ভারে পৌঁছানো যায়নি (অফলাইন/নেটওয়ার্ক সমস্যা) — তবে তোমার ডিভাইসে সেভ আছে। নিচের WhatsApp বাটনে ট্যাপ করে সরাসরি স্যারকে পাঠাও।'
+                    : 'Webhook unreachable — saved safely on this device. Tap WhatsApp below to send directly to the teacher.'
+                  : bn
+                  ? `এই ব্রাউজারে সেভ করা হয়েছে। স্যারের কাছে সরাসরি পৌঁছাতে নিচের WhatsApp বাটনে ক্লিক করো (${teacherPhone})।`
+                  : `Saved locally in your history. Tap the WhatsApp button below to deliver it directly to the teacher (${teacherPhone}).`}
               </p>
-              <Button size="sm" variant="secondary" onClick={() => setSubmitted(false)}>
-                {bn ? 'আরেকটি প্রশ্ন পাঠাও' : 'Send Another Message'}
-              </Button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-1">
+                <WhatsAppButton
+                  message={lastWhatsappText || liveWhatsappMessage}
+                  label={bn ? 'WhatsApp-এ সরাসরি পাঠাও' : 'Send on WhatsApp Now'}
+                  showNumber
+                  size="md"
+                  className="w-full sm:w-auto"
+                />
+                <Button size="md" variant="secondary" onClick={() => setSubmitted(false)} className="w-full sm:w-auto">
+                  {bn ? 'আরেকটি প্রশ্ন লেখো' : 'Send Another Message'}
+                </Button>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -180,13 +252,31 @@ export const DoubtsPage: React.FC = () => {
                 />
               </div>
 
-              <Button type="submit" variant="gold" size="lg" className="w-full">
-                {bn ? 'নিরাপদে পাঠিয়ে দাও →' : 'Send Anonymously →'}
-              </Button>
+              <div className="space-y-2.5 pt-1">
+                <Button type="submit" variant="gold" size="lg" className="w-full" disabled={sending}>
+                  {sending
+                    ? bn
+                      ? 'পাঠানো হচ্ছে...'
+                      : 'Sending...'
+                    : bn
+                    ? 'সেভ ও সাবমিট করো →'
+                    : 'Save & Submit Doubt →'}
+                </Button>
 
-              <p className="flex items-center justify-center gap-1.5 text-[11px] text-text-muted">
+                <WhatsAppButton
+                  message={liveWhatsappMessage}
+                  label={bn ? 'এক ক্লিকে WhatsApp-এ পাঠাও' : 'Send Directly on WhatsApp'}
+                  showNumber
+                  size="lg"
+                  className="w-full"
+                />
+              </div>
+
+              <p className="flex items-center justify-center gap-1.5 text-[11px] text-text-muted text-center">
                 <Shield className="w-3.5 h-3.5 text-success shrink-0" />
-                {bn ? 'তোমার পরিচয় সম্পূর্ণ গোপন থাকবে।' : 'Your identity stays completely private.'}
+                {bn
+                  ? 'সেভ করা প্রশ্ন শুধু তোমার ব্রাউজারে থাকে; WhatsApp বাটনে ক্লিক করলেই কেবল তোমার নাম্বার থেকে মেসেজ যাবে।'
+                  : 'Saved doubts stay private in this browser. WhatsApp opens only when you tap the button above.'}
               </p>
               <div className="flex justify-center pt-2 border-t border-border/60">
                 <OxyChemBadge size="xs" label="OXYCHEM" />
@@ -194,6 +284,40 @@ export const DoubtsPage: React.FC = () => {
             </form>
           )}
         </div>
+
+        {recentDoubts.length > 0 && (
+          <div className="rounded-3xl border border-border bg-surface p-5 space-y-3 reading-card">
+            <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted">
+              <History className="w-3.5 h-3.5 text-gold" />
+              {bn ? 'তোমার সাম্প্রতিক সেভ করা প্রশ্ন' : 'Your Recent Saved Doubts'} ({state.doubts.length})
+            </h2>
+            <div className="space-y-2">
+              {recentDoubts.map((d) => (
+                <div key={d.id} className="rounded-xl border border-border bg-bg/60 p-3 space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5">
+                      <Badge tone="accent">{d.subject}</Badge>
+                      <Badge tone="muted">{d.kind}</Badge>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-text-muted">
+                      <Clock className="w-3 h-3" />
+                      {new Date(d.createdAt).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-xs text-text leading-relaxed line-clamp-2">{d.message}</p>
+                  <div className="pt-0.5">
+                    <WhatsAppButton
+                      message={formatDoubtForWhatsApp(d)}
+                      label={bn ? 'WhatsApp-এ পাঠাও' : 'Forward via WhatsApp'}
+                      size="sm"
+                      variant="outline"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Flame,
@@ -9,11 +9,15 @@ import {
   CheckCircle2,
   LogOut,
   User,
+  Download,
+  Upload,
+  ShieldCheck,
 } from 'lucide-react';
 import { ThemeId, VaultTab } from '../../types';
 import { useApp } from '../../store';
 import { Badge, Button, Card } from '../../components/ui/Primitives';
 import { ReportCardModal } from '../../components/layout/ReportCardModal';
+import { createBackupPayload, parseBackupPayload } from '../../services/storage';
 import { cn } from '../../utils/cn';
 
 const THEMES: { id: ThemeId; name: string; swatch: string }[] = [
@@ -24,9 +28,10 @@ const THEMES: { id: ThemeId; name: string; swatch: string }[] = [
 ];
 
 export const ProfileView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = ({ onSelectTab }) => {
-  const { state, currentUser, setTheme, logout, playClick, pushToast } = useApp();
+  const { state, currentUser, setTheme, replaceAllState, logout, playClick, pushToast } = useApp();
   const navigate = useNavigate();
   const [reportOpen, setReportOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const dppsCompleted = Object.keys(state.dppProgress).length;
   const testsAttempted = Object.values(state.attempts).filter((a) => a.submittedAt).length;
@@ -34,8 +39,58 @@ export const ProfileView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = (
 
   const isFree = (currentUser?.tier || 'free') === 'free';
 
+  const handleExportBackup = () => {
+    try {
+      const payload = createBackupPayload(state);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const safeId = (currentUser?.id || 'student').replace(/[^a-zA-Z0-9_-]/g, '');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `OXYVERSE-backup-${safeId}-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      playClick('success');
+      pushToast('Progress backup (.json) downloaded safely.', 'success');
+    } catch {
+      pushToast('Could not generate backup file on this device.', 'danger');
+    }
+  };
+
+  const handleRestoreFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      pushToast('Backup file exceeds 5 MB limit.', 'danger');
+      return;
+    }
+    try {
+      const text = await file.text();
+      const result = parseBackupPayload(text);
+      if (!result.ok || !result.data) {
+        playClick('warn');
+        pushToast(result.error || 'Backup validation failed.', 'danger');
+        return;
+      }
+      replaceAllState(result.data);
+      const restoredTests = Object.values(result.data.attempts).filter((a) => a.submittedAt).length;
+      playClick('success');
+      pushToast(
+        `Backup restored! ${result.data.xp} XP, ${restoredTests} test(s), ${result.data.mistakes.length} mistake item(s).`,
+        'success'
+      );
+    } catch {
+      pushToast('Failed to read backup file.', 'danger');
+    }
+  };
+
   return (
     <div className="space-y-5 max-w-3xl mx-auto">
+      <div className={cn('space-y-5', reportOpen && 'no-print')}>
       {/* Hero Banner Card */}
       <Card className="p-0 overflow-hidden">
         <div className="h-24 bg-gradient-to-r from-[#4f46e5] via-purple-600 to-gold/60" />
@@ -114,8 +169,43 @@ export const ProfileView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = (
         </h2>
 
         <Button variant="secondary" size="lg" className="w-full" onClick={() => setReportOpen(true)}>
-          <BarChart3 className="w-4 h-4 text-gold" /> View Digital Report Card
+          <BarChart3 className="w-4 h-4 text-gold" /> View / Print Digital Report Card
         </Button>
+
+        {/* Zero-Data-Loss Student Backup */}
+        <div className="rounded-2xl border border-border bg-bg/50 p-4 space-y-3 reading-card">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-1.5 text-xs font-bold text-text">
+                <ShieldCheck className="w-4 h-4 text-success" /> Progress Backup &amp; Restore
+              </div>
+              <p className="text-[11px] text-text-muted mt-0.5">
+                Export your XP, streak, test attempts, flashcards, and Mistake Vault as a validated <code className="font-mono">.json</code> file before switching phones or clearing cache.
+              </p>
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-2">
+            <Button variant="secondary" size="sm" onClick={handleExportBackup} className="w-full">
+              <Download className="w-4 h-4 text-gold" /> Export Backup (.json)
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full"
+            >
+              <Upload className="w-4 h-4 text-accent-hover" /> Restore from Backup
+            </Button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              aria-label="Restore progress from JSON backup"
+              className="hidden"
+              onChange={handleRestoreFile}
+            />
+          </div>
+        </div>
 
         <div>
           <div className="text-[11px] font-bold uppercase tracking-widest text-text-muted mb-2">
@@ -161,6 +251,7 @@ export const ProfileView: React.FC<{ onSelectTab: (tab: VaultTab) => void }> = (
           <LogOut className="w-4 h-4" /> Sign Out from Portal
         </Button>
       </Card>
+      </div>
 
       <ReportCardModal
         open={reportOpen}

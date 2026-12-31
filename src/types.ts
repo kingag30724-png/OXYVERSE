@@ -1,5 +1,5 @@
 export type ThemeId = 'obsidian' | 'nebula' | 'cyber' | 'daylight';
-export type Lang = 'en' | 'bn';
+export type Lang = 'en' | 'bn' | 'bridge';
 export type VaultTab =
   | 'cockpit'
   | 'lectures'
@@ -92,6 +92,7 @@ export interface TestAttempt {
   responses: Record<string, string>;
   statusMap: Record<string, PaletteStatus>;
   selfChecked?: Record<string, 'correct' | 'wrong'>;
+  rubricChecks?: Record<string, Record<string, boolean>>; // qId -> stepId -> checked
   focusEvents: FocusEvent[];
   awaySeconds: number;
   score?: number;

@@ -15,7 +15,7 @@ export const PrivacyPage: React.FC = () => (
       {[
         {
           h: '1. Information Stored Locally',
-          p: 'In this client-side portal, your Student ID, study streak, XP, completed DPPs, test submissions, flashcards, and anonymous doubts are saved exclusively in your browser’s localStorage — nothing is uploaded to external servers.',
+          p: 'By default, your Student ID, study streak, XP, completed DPPs, test submissions, flashcards, and saved doubts stay exclusively on your device via our StorageAdapter (localStorage). Nothing is uploaded unless you explicitly tap the WhatsApp button or deploy with an optional webhook/AI environment variable.',
         },
         {
           h: '2. Live Test, CBT & DPP Session Integrity',
@@ -27,7 +27,7 @@ export const PrivacyPage: React.FC = () => (
         },
         {
           h: '4. Student & Parent Control',
-          p: 'You can clear your local data at any time through browser site settings, or reach out via the Channels page for questions.',
+          p: 'You can export or restore a validated .json progress backup from your Profile tab at any time, clear site data via browser settings, or contact the teacher directly on WhatsApp from Channels.',
         },
       ].map((s) => (
         <Card key={s.h} className="space-y-2">

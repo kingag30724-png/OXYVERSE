@@ -14,17 +14,19 @@ import {
   Wifi,
   WifiOff,
   RotateCcw,
+  Smartphone,
 } from 'lucide-react';
 import { TEST_PAPERS } from '../../data/seed';
 import { useApp } from '../../store';
 import { PaletteStatus } from '../../types';
 import { BrandLogo, OxyChemBadge } from '../BrandLogo';
-import { MathText } from '../../utils/math';
+import { BridgeText, LangModeSwitch } from '../ui/BridgeText';
 import { formatCountdown } from '../../utils/format';
 import { Button, Badge } from '../ui/Primitives';
 import { cn } from '../../utils/cn';
 
 const AUTO_SUBMIT_AWAY_SEC = 180; // 3-minute away grace window per privacy/rules audit
+const MOBILE_SAFE_GRACE_MS = 10_000; // 10-second grace on touch/mobile for accidental banner swipes
 
 export const CbtExamEngine: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -38,9 +40,12 @@ export const CbtExamEngine: React.FC = () => {
     recordFocusEvent,
     submitTest,
     reportIssue,
+    setLanguage,
     playClick,
     pushToast,
   } = useApp();
+
+  const lang = state.settings.language;
 
   const paper = useMemo(
     () => TEST_PAPERS.find((p) => p.id === id) || TEST_PAPERS.find((p) => p.mode === 'cbt')!,
@@ -56,10 +61,27 @@ export const CbtExamEngine: React.FC = () => {
   const [flagOpen, setFlagOpen] = useState(false);
   const [flagText, setFlagText] = useState('');
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [isMobileSafe, setIsMobileSafe] = useState(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 767px), (pointer: coarse)').matches
+      : false
+  );
   const hiddenAtRef = useRef<number | null>(null);
+  const mobileGraceRef = useRef<number | null>(null);
+  const attemptRef = useRef(attemptId ? state.attempts[attemptId] : undefined);
 
   const attempt = attemptId ? state.attempts[attemptId] : undefined;
+  attemptRef.current = attempt;
   const submitted = Boolean(attempt?.submittedAt);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(max-width: 767px), (pointer: coarse)');
+    const sync = () => setIsMobileSafe(mq.matches);
+    sync();
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
 
   // Resume existing live attempt if user reloads
   useEffect(() => {
@@ -71,11 +93,21 @@ export const CbtExamEngine: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paper.id]);
 
-  // Timer tick (timestamp-based so refresh never resets time)
+  // Timer tick (timestamp-based so screen-lock & refresh never reset or drift time)
   useEffect(() => {
     if (!entered || !attempt || submitted) return;
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
+    const syncNow = () => setNow(Date.now());
+    syncNow();
+    const t = window.setInterval(syncNow, 1000);
+    window.addEventListener('pageshow', syncNow);
+    window.addEventListener('focus', syncNow);
+    document.addEventListener('visibilitychange', syncNow);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener('pageshow', syncNow);
+      window.removeEventListener('focus', syncNow);
+      document.removeEventListener('visibilitychange', syncNow);
+    };
   }, [entered, attempt, submitted]);
 
   const remainingMs = attempt ? Math.max(0, attempt.expiresAt - now) : paper.durationMin * 60 * 1000;
@@ -88,39 +120,66 @@ export const CbtExamEngine: React.FC = () => {
     }
   }, [entered, attempt, submitted, remainingMs, submitTest, playClick, pushToast]);
 
-  // Integrity & connectivity monitor (matches /privacy disclosure)
+  // Integrity & connectivity monitor (matches /privacy disclosure; Mobile Safe Mode uses 10s grace)
   useEffect(() => {
     if (!entered || !attempt || submitted) return;
+    const attId = attempt.id;
+
+    const clearGrace = () => {
+      if (mobileGraceRef.current !== null) {
+        window.clearTimeout(mobileGraceRef.current);
+        mobileGraceRef.current = null;
+      }
+    };
 
     const onVisibility = () => {
       if (document.hidden) {
         hiddenAtRef.current = Date.now();
-        recordFocusEvent(attempt.id, { type: 'tab_switch', timestamp: new Date().toISOString() });
+        if (isMobileSafe) {
+          clearGrace();
+          mobileGraceRef.current = window.setTimeout(() => {
+            mobileGraceRef.current = null;
+            if (document.hidden) {
+              recordFocusEvent(attId, { type: 'tab_switch', timestamp: new Date().toISOString() });
+            }
+          }, MOBILE_SAFE_GRACE_MS);
+        } else {
+          recordFocusEvent(attId, { type: 'tab_switch', timestamp: new Date().toISOString() });
+        }
       } else if (hiddenAtRef.current) {
         const delta = Math.round((Date.now() - hiddenAtRef.current) / 1000);
         hiddenAtRef.current = null;
-        recordFocusEvent(attempt.id, { type: 'blur', timestamp: new Date().toISOString() }, delta);
+        const returnedWithinGrace = mobileGraceRef.current !== null;
+        clearGrace();
+
+        if (isMobileSafe && returnedWithinGrace && delta < 10) {
+          pushToast('Mobile Safe Mode: quick glance detected — no strike logged.', 'info');
+          return;
+        }
+
+        recordFocusEvent(attId, { type: 'blur', timestamp: new Date().toISOString() }, delta);
         playClick('warn');
         pushToast(`Tab switch recorded (+${delta}s away). Stay on the exam screen!`, 'warning');
-        if (attempt.awaySeconds + delta >= AUTO_SUBMIT_AWAY_SEC) {
-          submitTest(attempt.id);
+        const currentAway = attemptRef.current?.awaySeconds ?? attempt.awaySeconds;
+        if (currentAway + delta >= AUTO_SUBMIT_AWAY_SEC) {
+          submitTest(attId);
           pushToast('Away for over 3 minutes — exam auto-submitted.', 'danger');
         }
       }
     };
 
     const onFs = () => {
-      if (!document.fullscreenElement) {
-        recordFocusEvent(attempt.id, { type: 'fullscreen_exit', timestamp: new Date().toISOString() });
+      if (!document.fullscreenElement && !isMobileSafe) {
+        recordFocusEvent(attId, { type: 'fullscreen_exit', timestamp: new Date().toISOString() });
       }
     };
     const onOffline = () => {
       setIsOnline(false);
-      recordFocusEvent(attempt.id, { type: 'offline', timestamp: new Date().toISOString() });
+      recordFocusEvent(attId, { type: 'offline', timestamp: new Date().toISOString() });
     };
     const onOnline = () => {
       setIsOnline(true);
-      recordFocusEvent(attempt.id, { type: 'online', timestamp: new Date().toISOString() });
+      recordFocusEvent(attId, { type: 'online', timestamp: new Date().toISOString() });
     };
 
     document.addEventListener('visibilitychange', onVisibility);
@@ -128,12 +187,13 @@ export const CbtExamEngine: React.FC = () => {
     window.addEventListener('offline', onOffline);
     window.addEventListener('online', onOnline);
     return () => {
+      clearGrace();
       document.removeEventListener('visibilitychange', onVisibility);
       document.removeEventListener('fullscreenchange', onFs);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('online', onOnline);
     };
-  }, [entered, attempt, submitted, recordFocusEvent, playClick, pushToast, submitTest]);
+  }, [entered, attempt, submitted, isMobileSafe, recordFocusEvent, playClick, pushToast, submitTest]);
 
   const handleEnterExam = async () => {
     playClick('success');
@@ -233,22 +293,41 @@ export const CbtExamEngine: React.FC = () => {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-danger/35 bg-[var(--danger-soft)] p-5 text-left space-y-2.5">
-            <div className="flex items-center gap-2 text-sm font-bold text-danger">
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              NTA Anti-Cheat Rules
+          <div className="rounded-2xl border border-danger/35 bg-[var(--danger-soft)] p-5 text-left space-y-2.5 reading-card">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold text-danger">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                {isMobileSafe ? 'Mobile Exam Safe Mode Active' : 'NTA Anti-Cheat Rules'}
+              </div>
+              {isMobileSafe && (
+                <Badge tone="success">
+                  <Smartphone className="w-3 h-3" /> 10s Grace
+                </Badge>
+              )}
             </div>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-text/90">
-              <li>The exam launches in <strong>Strict Full-Screen Mode</strong> where supported.</li>
-              <li>Do not exit full screen, switch tabs, or minimize the browser.</li>
-              <li>The timer runs strictly in the background — refreshing will <strong>not</strong> reset time.</li>
-              <li>Leaving the exam screen for more than <strong>3 minutes</strong> triggers auto-submit.</li>
+              {isMobileSafe ? (
+                <>
+                  <li>Android notifications or quick swipe-downs have a <strong>10-second grace window</strong> before any strike is logged.</li>
+                  <li>Your timer uses exact wall-clock timestamps — screen lock or refresh will <strong>not</strong> reset or drift time.</li>
+                  <li>Use the thumb-friendly bottom-sheet <strong>Palette</strong> to jump between questions quickly.</li>
+                  <li>Leaving the exam screen for more than <strong>3 minutes</strong> triggers auto-submit.</li>
+                </>
+              ) : (
+                <>
+                  <li>The exam launches in <strong>Strict Full-Screen Mode</strong> where supported.</li>
+                  <li>Do not exit full screen, switch tabs, or minimize the browser.</li>
+                  <li>The timer runs strictly in the background — refreshing will <strong>not</strong> reset time.</li>
+                  <li>Leaving the exam screen for more than <strong>3 minutes</strong> triggers auto-submit.</li>
+                </>
+              )}
             </ul>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <Button variant="primary" size="lg" onClick={handleEnterExam} className="w-full sm:w-auto">
-              <Maximize2 className="w-4 h-4" /> Enter Full Screen &amp; Start
+              <Maximize2 className="w-4 h-4" />
+              {isMobileSafe ? 'Start CBT Exam (Safe Mode)' : 'Enter Full Screen & Start'}
             </Button>
             <Button
               variant="secondary"
@@ -340,7 +419,10 @@ export const CbtExamEngine: React.FC = () => {
           )}
 
           <div className="space-y-3">
-            <h2 className="text-sm font-bold text-text">Detailed Bilingual Solutions</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-text">Detailed Bilingual Solutions</h2>
+              <LangModeSwitch value={lang} onChange={setLanguage} compact />
+            </div>
             {paper.questions.map((q, idx) => {
               const userVal = (attempt.responses[q.id] || '').trim();
               const isCorrect =
@@ -352,7 +434,7 @@ export const CbtExamEngine: React.FC = () => {
               const isSkipped = userVal === '';
 
               return (
-                <div key={q.id} className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-2.5">
+                <div key={q.id} className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-2.5 reading-card">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold text-text-muted">Q{idx + 1}</span>
@@ -368,11 +450,19 @@ export const CbtExamEngine: React.FC = () => {
                       </strong>
                     </span>
                   </div>
-                  <MathText text={q.promptEn} className="block text-sm text-text font-medium" />
-                  <MathText text={q.promptBn} className="block text-xs text-text-muted" />
+                  <BridgeText
+                    textBn={q.promptBn}
+                    textEn={q.promptEn}
+                    lang={lang}
+                    className="block text-sm text-text font-medium"
+                  />
                   <div className="rounded-xl border border-accent/25 bg-[var(--accent-soft)]/40 p-3 space-y-1 text-xs sm:text-sm">
-                    <MathText text={q.solutionEn} className="block text-text" />
-                    <MathText text={q.solutionBn} className="block text-text-muted" />
+                    <BridgeText
+                      textBn={q.solutionBn}
+                      textEn={q.solutionEn}
+                      lang={lang}
+                      className="block text-text"
+                    />
                   </div>
                 </div>
               );
@@ -475,6 +565,12 @@ export const CbtExamEngine: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
+          {isMobileSafe && (
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-success/40 bg-[var(--success-soft)] px-2 py-0.5 text-[10px] font-bold text-success">
+              <Smartphone className="w-3 h-3" /> Safe Mode
+            </span>
+          )}
+          <LangModeSwitch value={lang} onChange={setLanguage} compact className="hidden md:inline-flex" />
           <span
             className={cn(
               'hidden sm:inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold',
@@ -554,25 +650,32 @@ export const CbtExamEngine: React.FC = () => {
                   <span className="uppercase">{currentQ.kind}</span>
                   <Badge tone="gold">+{currentQ.marks}{currentQ.negativeMarks ? ` / −${currentQ.negativeMarks}` : ''}</Badge>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setFlagOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs text-text-muted hover:text-warning cursor-pointer"
-                >
-                  <Flag className="w-3.5 h-3.5" /> Report Issue
-                </button>
+                <div className="flex items-center gap-2">
+                  <LangModeSwitch value={lang} onChange={setLanguage} compact className="md:hidden" />
+                  <button
+                    type="button"
+                    onClick={() => setFlagOpen(true)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs text-text-muted hover:text-warning cursor-pointer"
+                  >
+                    <Flag className="w-3.5 h-3.5" /> Report
+                  </button>
+                </div>
               </div>
 
               {currentQ.diagramSvg && (
                 <div
-                  className="rounded-2xl border border-border bg-surface p-4 text-text"
+                  className="rounded-2xl border border-border bg-surface p-4 text-text reading-card"
                   dangerouslySetInnerHTML={{ __html: currentQ.diagramSvg }}
                 />
               )}
 
-              <div className="space-y-2.5">
-                <MathText text={currentQ.promptBn} className="block text-base sm:text-lg font-medium text-text leading-relaxed" />
-                <MathText text={currentQ.promptEn} className="block text-sm sm:text-base text-text-muted leading-relaxed" />
+              <div className="space-y-2.5 rounded-2xl border border-border bg-surface/60 p-4 sm:p-5 reading-card">
+                <BridgeText
+                  textBn={currentQ.promptBn}
+                  textEn={currentQ.promptEn}
+                  lang={lang}
+                  className="block text-base sm:text-lg font-medium text-text leading-relaxed"
+                />
               </div>
 
               {currentQ.kind === 'mcq' && currentQ.options && (
@@ -588,7 +691,7 @@ export const CbtExamEngine: React.FC = () => {
                           updateTestResponse(attempt.id, currentQ.id, opt.id, 'answered');
                         }}
                         className={cn(
-                          'flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left text-sm sm:text-base transition-all cursor-pointer',
+                          'flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left text-sm sm:text-base transition-all cursor-pointer reading-card',
                           selected
                             ? 'border-accent bg-[var(--accent-soft)] text-text shadow-xs'
                             : 'border-border bg-surface hover:border-border-input text-text'
@@ -602,11 +705,13 @@ export const CbtExamEngine: React.FC = () => {
                         >
                           {opt.id}
                         </span>
-                        <div className="flex-1 space-y-0.5">
-                          <MathText text={opt.textEn} className="block" />
-                          {opt.textBn !== opt.textEn && (
-                            <MathText text={opt.textBn} className="block text-xs text-text-muted" />
-                          )}
+                        <div className="flex-1">
+                          <BridgeText
+                            textBn={opt.textBn}
+                            textEn={opt.textEn}
+                            lang={lang}
+                            className="block"
+                          />
                         </div>
                       </button>
                     );
@@ -665,12 +770,21 @@ export const CbtExamEngine: React.FC = () => {
         </aside>
       </div>
 
-      {/* Mobile Palette drawer */}
+      {/* Mobile Palette bottom sheet */}
       {paletteOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/65" onClick={() => setPaletteOpen(false)} />
-          <aside className="absolute right-0 top-0 bottom-0 w-80 max-w-[90vw] border-l border-border bg-surface shadow-2xl">
-            <PalettePanel />
+          <div className="absolute inset-0 bg-black/65 backdrop-blur-[1px]" onClick={() => setPaletteOpen(false)} />
+          <aside
+            role="dialog"
+            aria-label="Question Palette"
+            className="absolute inset-x-0 bottom-0 flex max-h-[78dvh] flex-col rounded-t-3xl border-t border-border bg-surface shadow-2xl pb-safe"
+          >
+            <div className="flex justify-center pt-2.5 pb-1 shrink-0">
+              <span className="h-1.5 w-12 rounded-full bg-border-input/60" aria-hidden="true" />
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden">
+              <PalettePanel />
+            </div>
           </aside>
         </div>
       )}

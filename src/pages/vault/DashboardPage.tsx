@@ -1,21 +1,49 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { VaultTab } from '../../types';
 import { useApp } from '../../store';
 import { VaultLayout } from '../../components/layout/VaultLayout';
-import { CockpitView } from './CockpitView';
-import { LecturesView } from './LecturesView';
-import { DppsView } from './DppsView';
-import { RevisionView } from './RevisionView';
-import { TestsView } from './TestsView';
-import { PlannerView } from './PlannerView';
-import { FlashCardsView } from './FlashCardsView';
-import { MindMapsView } from './MindMapsView';
-import { FocusLoungeView } from './FocusLoungeView';
-import { LeaderboardView } from './LeaderboardView';
-import { LibraryView } from './LibraryView';
-import { CopilotView } from './CopilotView';
-import { ProfileView } from './ProfileView';
+import { ViewSkeleton } from '../../components/ui/Skeleton';
+
+const CockpitView = lazy(() =>
+  import('./CockpitView').then((m) => ({ default: m.CockpitView }))
+);
+const LecturesView = lazy(() =>
+  import('./LecturesView').then((m) => ({ default: m.LecturesView }))
+);
+const DppsView = lazy(() =>
+  import('./DppsView').then((m) => ({ default: m.DppsView }))
+);
+const RevisionView = lazy(() =>
+  import('./RevisionView').then((m) => ({ default: m.RevisionView }))
+);
+const TestsView = lazy(() =>
+  import('./TestsView').then((m) => ({ default: m.TestsView }))
+);
+const PlannerView = lazy(() =>
+  import('./PlannerView').then((m) => ({ default: m.PlannerView }))
+);
+const FlashCardsView = lazy(() =>
+  import('./FlashCardsView').then((m) => ({ default: m.FlashCardsView }))
+);
+const MindMapsView = lazy(() =>
+  import('./MindMapsView').then((m) => ({ default: m.MindMapsView }))
+);
+const FocusLoungeView = lazy(() =>
+  import('./FocusLoungeView').then((m) => ({ default: m.FocusLoungeView }))
+);
+const LeaderboardView = lazy(() =>
+  import('./LeaderboardView').then((m) => ({ default: m.LeaderboardView }))
+);
+const LibraryView = lazy(() =>
+  import('./LibraryView').then((m) => ({ default: m.LibraryView }))
+);
+const CopilotView = lazy(() =>
+  import('./CopilotView').then((m) => ({ default: m.CopilotView }))
+);
+const ProfileView = lazy(() =>
+  import('./ProfileView').then((m) => ({ default: m.ProfileView }))
+);
 
 const VALID_TABS: VaultTab[] = [
   'cockpit',
@@ -56,21 +84,23 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <VaultLayout activeTab={activeTab} onSelectTab={handleSelectTab} onLaunchCbt={handleLaunchCbt}>
-      {activeTab === 'cockpit' && (
-        <CockpitView onSelectTab={handleSelectTab} onLaunchCbt={handleLaunchCbt} />
-      )}
-      {activeTab === 'lectures' && <LecturesView />}
-      {activeTab === 'dpps' && <DppsView onSelectTab={handleSelectTab} />}
-      {activeTab === 'revision' && <RevisionView onSelectTab={handleSelectTab} />}
-      {activeTab === 'tests' && <TestsView onLaunchCbt={handleLaunchCbt} />}
-      {activeTab === 'planner' && <PlannerView onSelectTab={handleSelectTab} />}
-      {activeTab === 'flashcards' && <FlashCardsView />}
-      {activeTab === 'mindmaps' && <MindMapsView onSelectTab={handleSelectTab} />}
-      {activeTab === 'focus' && <FocusLoungeView />}
-      {activeTab === 'leaderboard' && <LeaderboardView />}
-      {activeTab === 'library' && <LibraryView />}
-      {activeTab === 'copilot' && <CopilotView />}
-      {activeTab === 'profile' && <ProfileView onSelectTab={handleSelectTab} />}
+      <Suspense fallback={<ViewSkeleton label={`Loading ${activeTab}…`} />}>
+        {activeTab === 'cockpit' && (
+          <CockpitView onSelectTab={handleSelectTab} onLaunchCbt={handleLaunchCbt} />
+        )}
+        {activeTab === 'lectures' && <LecturesView />}
+        {activeTab === 'dpps' && <DppsView onSelectTab={handleSelectTab} />}
+        {activeTab === 'revision' && <RevisionView onSelectTab={handleSelectTab} />}
+        {activeTab === 'tests' && <TestsView onLaunchCbt={handleLaunchCbt} />}
+        {activeTab === 'planner' && <PlannerView onSelectTab={handleSelectTab} />}
+        {activeTab === 'flashcards' && <FlashCardsView />}
+        {activeTab === 'mindmaps' && <MindMapsView onSelectTab={handleSelectTab} />}
+        {activeTab === 'focus' && <FocusLoungeView />}
+        {activeTab === 'leaderboard' && <LeaderboardView />}
+        {activeTab === 'library' && <LibraryView />}
+        {activeTab === 'copilot' && <CopilotView />}
+        {activeTab === 'profile' && <ProfileView onSelectTab={handleSelectTab} />}
+      </Suspense>
     </VaultLayout>
   );
 };

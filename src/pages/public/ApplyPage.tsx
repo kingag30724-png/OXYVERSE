@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { BrandLogo, OxyChemBadge } from '../../components/BrandLogo';
 import { Button } from '../../components/ui/Primitives';
+import { WhatsAppButton } from '../../components/ui/WhatsAppButton';
 import { useApp } from '../../store';
 
 export const ApplyPage: React.FC = () => {
@@ -48,11 +49,20 @@ export const ApplyPage: React.FC = () => {
               <CheckCircle2 className="w-9 h-9 text-success mx-auto" />
               <h2 className="font-bold text-text">Application Saved!</h2>
               <p className="text-xs text-text-muted">
-                Request logged for <strong>{targetExam}</strong>. Meanwhile, you can explore the Vault immediately via Free Access or Demo Login.
+                Request logged for <strong>{targetExam}</strong>. Share it on WhatsApp for fast onboarding, or explore the Vault immediately via Demo Login.
               </p>
-              <Link to="/login" className="btn-gold inline-flex rounded-xl px-5 py-2.5 text-xs font-bold">
-                Go to Login →
-              </Link>
+              <div className="flex flex-col gap-2">
+                <WhatsAppButton
+                  message={`Hello OXYVERSE! I applied for enrollment.\n• Name: ${fullName}\n• Phone: ${phone}\n• Target Exam: ${targetExam}`}
+                  label="Confirm on WhatsApp"
+                  showNumber
+                  size="md"
+                  className="w-full"
+                />
+                <Link to="/login" className="btn-gold inline-flex justify-center rounded-xl px-5 py-2.5 text-xs font-bold">
+                  Go to Login →
+                </Link>
+              </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -91,6 +101,14 @@ export const ApplyPage: React.FC = () => {
               <Button type="submit" variant="primary" size="lg" className="w-full">
                 Submit Application
               </Button>
+              <WhatsAppButton
+                message={`Hello OXYVERSE! I would like to inquire about enrollment${targetExam ? ` for ${targetExam}` : ''}.`}
+                label="Quick Inquiry on WhatsApp"
+                showNumber
+                size="md"
+                variant="outline"
+                className="w-full"
+              />
             </form>
           )}
 
